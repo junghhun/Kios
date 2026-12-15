@@ -22,6 +22,11 @@ button{font-family:inherit;cursor:pointer}
 .readercard .slot.ic{width:230px;height:130px}
 .msg .slot.ic{margin:0 auto 10px}
 .payc.wide .slot.ic{width:120px;height:100px}
+.qrbtn{border:2px solid var(--dark);background:#fff;color:var(--dark);font-weight:800;font-size:16px;border-radius:99px;padding:12px 22px}
+#qrov{position:absolute;inset:0;background:rgba(40,36,34,.7);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
+#qrov .box{background:#fff;border-radius:22px;padding:26px 22px;text-align:center;width:100%;max-width:340px}
+#qrov .qr svg{width:100%;height:auto;display:block}
+#qrov .u{font-size:13px;color:#555;word-break:break-all;margin:12px 0 16px}
 /* header */
 #hdr{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--y);box-shadow:0 3px 8px rgba(0,0,0,.18);z-index:5}
 #hdr button{border:0;color:#fff;font-weight:800;font-size:15px;border-radius:99px;padding:11px 16px}
@@ -138,6 +143,7 @@ button{font-family:inherit;cursor:pointer}
 .orgs{width:80%;height:54px}
 .tag{font-size:26px;line-height:1.7;font-weight:500}.tag b{color:var(--yd)}
 </style>
+<script src="qrcode.js"></script>
 </head>
 <body>
 <div id="app">
@@ -245,6 +251,7 @@ function viewIntro(){
     <div class="tag">키오스크를 <b>나혼자 해낼수 있게,</b><br>도우미 어플리케이션</div>
     <button class="btn" data-go="diff" style="max-width:380px">시작</button>
     ${slot('org-logos.png','기관·학교 로고 (org-logos.png)','orgs')}
+    <button class="qrbtn" data-qr>QR코드로 열기</button>
   </div>`;
   fixSlots(stage);
 }
@@ -400,8 +407,25 @@ function finish(){
   S.phase='done';
 }
 
+/* ===== QR: 이 페이지의 주소를 그대로 QR로 만든다 ===== */
+const SHARE_URL=(()=>{try{const h=location.hostname;
+  if(/github\.io$/.test(h)||/^\d|localhost/.test(h))return location.href.split('#')[0].split('?')[0];}catch(e){}
+  return 'https://junghhun.github.io/Kios/';})();
+function showQR(){
+  closeQR();
+  let svg='';
+  try{const q=qrcode(0,'M');q.addData(SHARE_URL);q.make();svg=q.createSvgTag({cellSize:8,margin:2,scalable:true});}
+  catch(e){svg='<div style="padding:40px 0">QR을 만들 수 없어요</div>'}
+  const o=document.createElement('div');o.id='qrov';
+  o.innerHTML=`<div class="box"><div style="font-size:22px;font-weight:800;margin-bottom:14px">QR코드로 열기</div><div class="qr">${svg}</div><div class="u">${SHARE_URL}</div><button class="btn" data-qrclose style="font-size:18px;padding:14px 0">닫기</button></div>`;
+  $('#app').appendChild(o);
+}
+function closeQR(){const o=$('#qrov');if(o)o.remove()}
 /* ===== 입력 ===== */
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-qr]')){showQR();return}
+  if(e.target.id==='qrov'||e.target.closest('button[data-qrclose]')){closeQR();return}
+  if(e.target.closest('#qrov'))return;
   const nav=e.target.closest('[data-nav]');
   if(nav){clearTimeout(timer);
     if(nav.dataset.nav==='home'){viewIntro();S=null;return}
